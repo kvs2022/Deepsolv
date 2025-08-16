@@ -18,8 +18,7 @@ def fetch_insights(request: InsightsRequest):
         insights = fetch_shopify_insights(request.website_url)
         if not insights:
             raise HTTPException(status_code=401, detail="Website not found or not a Shopify store.")
-        # Persist brand insights
-        # Convert all URLs in important_links to strings
+        
         insights_dict = insights.dict()
         if 'important_links' in insights_dict:
             insights_dict['important_links'] = {k: str(v) for k, v in insights_dict['important_links'].items()}
@@ -40,11 +39,11 @@ def fetch_insights(request: InsightsRequest):
 @app.post("/fetch-insights-with-competitors", response_model=BrandWithCompetitors)
 def fetch_insights_with_competitors(request: InsightsRequest):
     try:
-        # 1. Get brand insights
+        # 1. Getting brand insights
         brand_insights = fetch_shopify_insights(request.website_url)
         if not brand_insights:
             raise HTTPException(status_code=401, detail="Website not found or not a Shopify store.")
-        # 2. Find competitors
+        # 2. Finding competitors
         competitors_urls = get_competitor_websites(brand_insights.brand_name or '', request.website_url)
         competitors = []
         brand_dict = brand_insights.dict()
@@ -52,11 +51,11 @@ def fetch_insights_with_competitors(request: InsightsRequest):
             brand_dict['important_links'] = {k: str(v) for k, v in brand_dict['important_links'].items()}
         with get_db() as conn:
             c = conn.cursor()
-            # Persist brand
+        
             c.execute("INSERT INTO brand_insights (website_url, brand_name, insights_json) VALUES (?, ?, ?)",
                       (str(request.website_url), brand_insights.brand_name, json.dumps(brand_dict)))
             brand_id = c.lastrowid
-            # For each competitor, fetch and persist
+
             for url in competitors_urls:
                 try:
                     comp_insights = fetch_shopify_insights(url)
